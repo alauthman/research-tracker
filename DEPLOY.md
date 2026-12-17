@@ -58,9 +58,11 @@ docker compose exec web python manage.py loaddata /tmp/rt-data.json
 
 ## 4. On Render — على Render
 
-New → Blueprint → choose this repository. `render.yaml` creates the web service, a PostgreSQL database and a disk
-for uploads. Set `SITE_URL`, `CSRF_TRUSTED_ORIGINS` and the e-mail settings in the dashboard, then load your data
-from the Render shell with `python manage.py loaddata ...`.
+New → Blueprint → choose this repository. `render.yaml` creates the web service and a PostgreSQL database on Render's
+free plan. When asked, enter `ADMIN_PASSWORD`: the app creates the administrator account `admin` with that password on
+every start (change `ADMIN_EMAIL` to use another login). The site address is detected automatically. The e-mail settings
+are optional. On the free plan the site sleeps when idle and uploaded attachments are not kept; for production switch to
+`plan: starter` and add a disk for `/app/media`.
 
 ## Settings (environment variables) — الإعدادات
 

@@ -190,3 +190,14 @@ if os.environ.get("CODESPACE_NAME"):
     ALLOWED_HOSTS += ["localhost", "127.0.0.1", f".{_dom}"]
     if not os.environ.get("SITE_URL"):
         SITE_URL = f"https://{_cs}-8000.{_dom}"
+
+# --- Render: use the service's public URL automatically (Render sets RENDER_EXTERNAL_URL) ---
+if os.environ.get("RENDER_EXTERNAL_URL"):
+    _render_url = os.environ["RENDER_EXTERNAL_URL"].rstrip("/")
+    if _render_url not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(_render_url)
+    _render_host = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
+    if _render_host and _render_host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(_render_host)
+    if not os.environ.get("SITE_URL"):
+        SITE_URL = _render_url
