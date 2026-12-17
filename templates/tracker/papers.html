@@ -1,0 +1,103 @@
+{% extends "base.html" %}{% load i18n tracker_tags %}
+{% block title %}{% trans "Papers" %}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="ph-title"><span class="ico lg solid" style="--c:#6f42c1"><i class="bi bi-file-earmark-text-fill"></i></span>
+    <div><div class="eyebrow">{% trans "Workspace" %}</div><h1>{% trans "Papers & proposals" %}</h1>
+    <div class="sub">{% trans "Every work your groups are writing, submitting and publishing" %}</div></div></div>
+  <div class="d-flex gap-2 flex-wrap">
+    <div class="dropdown">
+      <button class="btn btn-ghost dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-box-arrow-up text-success"></i> {% trans "Export" %}</button>
+      <ul class="dropdown-menu dropdown-menu-end">
+        <li><a class="dropdown-item" href="{% url 'export_csv' %}"><i class="bi bi-file-earmark-spreadsheet"></i> {% trans "Excel / CSV" %}</a></li>
+        <li><a class="dropdown-item" href="{% url 'reports' %}"><i class="bi bi-printer"></i> {% trans "Publications report (PDF)" %}</a></li>
+        <li><a class="dropdown-item" href="{% url 'profile' %}#calendar"><i class="bi bi-calendar-plus"></i> {% trans "Deadlines to my calendar (.ics)" %}</a></li>
+      </ul>
+    </div>
+    <a href="{% url 'paper_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> {% trans "New paper" %}</a>
+  </div>
+</div>
+
+<!-- KPI strip -->
+<div class="ws-kpis mb-3">
+  <a class="ws-kpi {% if not request.GET.status %}on{% endif %}" href="{{ kpi_urls|get_item:'' }}" style="--c:#0d6efd"><span class="ico solid"><i class="bi bi-collection-fill"></i></span><div><b>{{ kpi.total }}</b><span>{% trans "Records" %}</span></div></a>
+  <a class="ws-kpi {% if request.GET.status == 'active' %}on{% endif %}" href="{{ kpi_urls.active }}" style="--c:#0aa2c0"><span class="ico solid"><i class="bi bi-activity"></i></span><div><b>{{ kpi.active }}</b><span>{% trans "Active" %}</span></div></a>
+  <a class="ws-kpi {% if request.GET.status == 'in_review' %}on{% endif %}" href="{{ kpi_urls.in_review }}" style="--c:#6f42c1"><span class="ico solid"><i class="bi bi-hourglass-split"></i></span><div><b>{{ kpi.review }}</b><span>{% trans "Submitted / in review" %}</span></div></a>
+  <a class="ws-kpi" href="{% url 'deadline_list' %}" style="--c:{% if kpi.overdue %}#dc3545{% else %}#fd7e14{% endif %}"><span class="ico solid"><i class="bi bi-alarm-fill"></i></span><div><b>{{ kpi.overdue }}</b><span>{% trans "Overdue deadlines" %}</span></div></a>
+  <a class="ws-kpi {% if request.GET.status == 'accepted_pub' %}on{% endif %}" href="{{ kpi_urls.accepted_pub }}" style="--c:#198754"><span class="ico solid"><i class="bi bi-patch-check-fill"></i></span><div><b>{{ kpi.published }}</b><span>{% trans "Accepted / published" %}</span></div></a>
+</div>
+
+<!-- View switcher + search -->
+<div class="ws-bar">
+  <nav class="ws-views" role="tablist">
+    {% for v in views %}<a href="{{ v.url }}" class="{% if v.active %}on{% endif %}" style="--c:{{ v.color }}" role="tab"><span class="vi"><i class="bi {{ v.icon }}"></i></span> <span>{{ v.label }}</span></a>{% endfor %}
+  </nav>
+  <form method="get" class="ws-search" role="search">
+    {% for k, val in request.GET.items %}{% if k != "q" %}<input type="hidden" name="{{ k }}" value="{{ val }}">{% endif %}{% endfor %}
+    <i class="bi bi-search"></i>{{ form.q }}
+  </form>
+</div>
+
+<!-- Filters -->
+<form method="get" class="ws-filters">
+  {% for c in chips %}
+    <a href="{{ c.url }}" class="ws-chip {% if c.active %}on{% endif %}" style="--c: {{ c.color }}"><i class="bi {{ c.icon }}"></i> {{ c.label }} <span>{{ c.count }}</span></a>
+  {% endfor %}
+  <span class="ws-sep"></span>
+  <input type="hidden" name="view" value="{{ view }}">{% if request.GET.type %}<input type="hidden" name="type" value="{{ request.GET.type }}">{% endif %}
+  {% if request.GET.q %}<input type="hidden" name="q" value="{{ request.GET.q }}">{% endif %}
+  {% if request.GET.month %}<input type="hidden" name="month" value="{{ request.GET.month }}">{% endif %}
+  {% if request.GET.phase %}<input type="hidden" name="phase" value="{{ request.GET.phase }}">{% endif %}
+  <select name="status" class="form-select form-select-sm" onchange="this.form.submit()" aria-label="{% trans 'Status' %}">{% for val, lab in form.fields.status.choices %}<option value="{{ val }}" {% if request.GET.status == val %}selected{% endif %}>{{ lab }}</option>{% endfor %}</select>
+  <select name="group" class="form-select form-select-sm" onchange="this.form.submit()" aria-label="{% trans 'Group' %}"><option value="">{% trans "All groups" %}</option>{% for g in form.fields.group.queryset %}<option value="{{ g.pk }}" {% if request.GET.group == g.pk|stringformat:"s" %}selected{% endif %}>{{ g.name }}</option>{% endfor %}</select>
+  {% if view == "cards" %}
+  <label class="ws-gpick"><i class="bi bi-collection"></i> {% trans "Group by" %}
+    <select name="group_by" class="form-select form-select-sm" onchange="this.form.submit()">{% for k, lab in group_choices %}<option value="{{ k }}" {% if group_by == k %}selected{% endif %}>{{ lab }}</option>{% endfor %}</select></label>
+  {% endif %}
+  <label class="ws-mine"><span class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" name="mine" value="on" {% if request.GET.mine %}checked{% endif %} onchange="this.form.submit()"></span>{% trans "Only mine" %}</label>
+  <div class="ws-more" role="group" aria-label="{% trans 'More filters' %}">
+    <label class="wf" style="--c:#6f42c1"><i class="bi bi-easel"></i>
+      <select name="venue_kind" class="form-select form-select-sm {% if request.GET.venue_kind %}on{% endif %}" onchange="this.form.submit()" aria-label="{% trans 'Venue type' %}">
+        <option value="">{% trans "All venue types" %}</option>{% for k, lab in fopts.venue_kinds %}<option value="{{ k }}" {% if request.GET.venue_kind == k %}selected{% endif %}>{{ lab }}</option>{% endfor %}<option value="none" {% if request.GET.venue_kind == "none" %}selected{% endif %}>{% trans "Not submitted yet" %}</option></select></label>
+    <label class="wf" style="--c:#0d6efd"><i class="bi bi-journal-bookmark-fill"></i>
+      <select name="venue" class="form-select form-select-sm {% if request.GET.venue %}on{% endif %}" onchange="this.form.submit()" aria-label="{% trans 'Journal / conference' %}">
+        <option value="">{% trans "All journals & conferences" %}</option>{% for pk, name in fopts.venues %}<option value="{{ pk }}" {% if request.GET.venue == pk|stringformat:"s" %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+    {% if fopts.publishers or request.GET.publisher %}<label class="wf" style="--c:#fd7e14"><i class="bi bi-building"></i>
+      <select name="publisher" class="form-select form-select-sm {% if request.GET.publisher %}on{% endif %}" onchange="this.form.submit()" aria-label="{% trans 'Publisher' %}">
+        <option value="">{% trans "All publishers" %}</option>{% for x in fopts.publishers %}<option value="{{ x }}" {% if request.GET.publisher == x %}selected{% endif %}>{{ x }}</option>{% endfor %}</select></label>{% endif %}
+    {% if fopts.quartiles or request.GET.quartile %}<label class="wf" style="--c:#198754"><i class="bi bi-award-fill"></i>
+      <select name="quartile" class="form-select form-select-sm {% if request.GET.quartile %}on{% endif %}" onchange="this.form.submit()" aria-label="{% trans 'Quartile' %}">
+        <option value="">{% trans "Any quartile" %}</option>{% for q in fopts.quartiles %}<option value="{{ q }}" {% if request.GET.quartile == q %}selected{% endif %}>{{ q }}</option>{% endfor %}</select></label>{% endif %}
+    {% if fopts.indexes or request.GET.index %}<label class="wf" style="--c:#0aa2c0"><i class="bi bi-patch-check-fill"></i>
+      <select name="index" class="form-select form-select-sm {% if request.GET.index %}on{% endif %}" onchange="this.form.submit()" aria-label="{% trans 'Indexing' %}">
+        <option value="">{% trans "Any indexing" %}</option>{% for k, lab in fopts.indexes %}<option value="{{ k }}" {% if request.GET.index == k %}selected{% endif %}>{{ lab }}</option>{% endfor %}</select></label>{% endif %}
+    <label class="wf" style="--c:#d63384"><i class="bi bi-alarm-fill"></i>
+      <select name="deadline" class="form-select form-select-sm {% if request.GET.deadline %}on{% endif %}" onchange="this.form.submit()" aria-label="{% trans 'Deadline' %}">
+        <option value="">{% trans "Any deadline" %}</option>{% for k, lab in fopts.deadlines %}<option value="{{ k }}" {% if request.GET.deadline == k %}selected{% endif %}>{{ lab }}</option>{% endfor %}</select></label>
+    {% if fopts.years or request.GET.year %}<label class="wf" style="--c:#5b6bbf"><i class="bi bi-calendar3"></i>
+      <select name="year" class="form-select form-select-sm {% if request.GET.year %}on{% endif %}" onchange="this.form.submit()" aria-label="{% trans 'Submission year' %}">
+        <option value="">{% trans "Any year" %}</option>{% for y in fopts.years %}<option value="{{ y }}" {% if request.GET.year == y|stringformat:"s" %}selected{% endif %}>{{ y }}</option>{% endfor %}</select></label>{% endif %}
+    {% if fopts.authors|length > 1 or request.GET.author %}<label class="wf" style="--c:#e0a800"><i class="bi bi-person-fill"></i>
+      <select name="author" class="form-select form-select-sm {% if request.GET.author %}on{% endif %}" onchange="this.form.submit()" aria-label="{% trans 'Author' %}">
+        <option value="">{% trans "All authors" %}</option>{% for pk, name in fopts.authors %}<option value="{{ pk }}" {% if request.GET.author == pk|stringformat:"s" %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>{% endif %}
+    <label class="wf wf-sort" style="--c:#14243d"><i class="bi bi-sort-down"></i>
+      <select name="sort" class="form-select form-select-sm" onchange="this.form.submit()" aria-label="{% trans 'Sort by' %}">
+        {% for k, lab in fopts.sorts %}<option value="{{ k }}" {% if request.GET.sort == k %}selected{% endif %}>{% trans "Sort:" %} {{ lab }}</option>{% endfor %}</select></label>
+    {% if any_filter %}<a href="{% url 'paper_list' %}?view={{ view }}" class="ws-clear"><i class="bi bi-x-circle-fill"></i> {% trans "Clear filters" %}</a>{% endif %}
+  </div>
+</form>
+
+<div class="ws-body ws-{{ view }}">
+  {% if view == "cards" %}{% include "tracker/views/cards.html" %}
+  {% elif view == "table" %}{% include "tracker/views/table.html" %}
+  {% elif view == "list" %}{% include "tracker/views/list.html" %}
+  {% elif view == "tasks" %}{% include "tracker/views/tasks.html" %}
+  {% elif view == "venues" %}{% include "tracker/views/venues.html" %}
+  {% elif view == "gantt" %}{% include "tracker/views/timeline.html" %}
+  {% elif view == "stats" %}{% include "tracker/views/stats.html" %}
+  {% elif view == "matrix" %}{% include "tracker/views/matrix.html" %}
+  {% elif view == "timeline" %}{% include "tracker/views/timeline.html" %}
+  {% elif view == "calendar" %}{% include "tracker/views/calendar.html" %}
+  {% else %}{% include "tracker/views/board.html" %}{% endif %}
+</div>
+{% endblock %}

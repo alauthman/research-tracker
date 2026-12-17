@@ -1,0 +1,76 @@
+{% load i18n tracker_tags %}
+{% if papers %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div class="seg">
+    <a href="{{ tl_urls.vertical }}" class="{% if tl_mode == 'vertical' %}active{% endif %}" style="--c:#6f42c1"><i class="bi bi-distribute-vertical"></i> {% trans "Vertical timeline" %}</a>
+    <a href="{{ tl_urls.gantt }}" class="{% if tl_mode == 'gantt' %}active{% endif %}" style="--c:#0aa2c0"><i class="bi bi-bar-chart-steps"></i> {% trans "Gantt chart" %}</a>
+  </div>
+  <div class="tl-legend">
+    <span><i style="background:#0d6efd"></i>{% trans "Submitted" %}</span><span><i style="background:#6f42c1"></i>{% trans "Under review" %}</span>
+    <span><i style="background:#fd7e14"></i>{% trans "Revision" %}</span><span><i style="background:#198754"></i>{% trans "Accepted" %}</span>
+    <span><i style="background:#dc3545"></i>{% trans "Rejected" %}</span><span><i style="background:#d63384"></i>{% trans "Deadline" %}</span>
+  </div>
+</div>
+{% if tl_mode == "gantt" %}
+<div class="card">
+  <div class="card-header flex-wrap">
+    <h2 class="card-title-rt"><span class="ic tone-violet"><i class="bi bi-bar-chart-steps"></i></span>{% trans "Publication timeline" %} <span class="text-muted-rt fw-normal small">{% trans "last 12 months → next 3" %}</span></h2>
+    <div class="tl-legend">{% for color, label in tl.legend %}<span><i style="background:{{ color }}"></i>{{ label }}</span>{% endfor %}<span><i class="diamond"></i>{% trans "Deadline" %}</span></div>
+  </div>
+  <div class="tl-wrap">
+    <div class="tl">
+      <div class="tl-head">
+        <div class="tl-name"></div>
+        <div class="tl-track">{% for mo in tl.months %}<div class="tl-month {% if mo.is_now %}now{% endif %}" style="inset-inline-start:{{ mo.left|stringformat:'.3f' }}%;width:{{ mo.width|stringformat:'.3f' }}%">{{ mo.label|date:"m/y" }}</div>{% endfor %}</div>
+      </div>
+      {% for r in tl.rows %}
+      <div class="tl-row">
+        <div class="tl-name"><a href="{{ r.paper.get_absolute_url }}" class="text-truncate d-block fw-semibold">{{ r.paper.label }}</a><div class="small text-muted-rt text-truncate">{{ r.paper.get_status_display }}{% with s=r.paper.current_submission %}{% if s %} · {{ s.journal.name }}{% endif %}{% endwith %}</div></div>
+        <div class="tl-track">
+          {% for mo in tl.months %}<span class="tl-grid" style="inset-inline-start:{{ mo.left|stringformat:'.3f' }}%"></span>{% endfor %}
+          <span class="tl-today" style="inset-inline-start:{{ tl.today|stringformat:'.3f' }}%"></span>
+          {% for sg in r.segs %}<span class="tl-seg" style="inset-inline-start:{{ sg.left|stringformat:'.3f' }}%;width:{{ sg.width|stringformat:'.3f' }}%;background:{{ sg.color }}" title="{{ sg.title }}" data-bs-toggle="tooltip"></span>{% endfor %}
+          {% for mk in r.marks %}<span class="tl-mark {% if mk.overdue %}late{% endif %}" style="inset-inline-start:{{ mk.left|stringformat:'.3f' }}%" title="{{ mk.title }}" data-bs-toggle="tooltip"></span>{% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% else %}
+{% if tl.months %}
+<div class="vx">
+  {% for mo in tl.months %}
+  <h3 class="vx-month"><span>{{ mo.month|date:"F Y" }}</span><span class="vx-mnum num" dir="ltr">{{ mo.month|date:"m/Y" }}</span><span class="vx-mcount num">{{ mo.items|length }}</span></h3>
+  {% for it in mo.items %}
+    {% if it.first_past %}<div class="vx-today"><span><i class="bi bi-geo-alt-fill"></i> {% trans "Today" %} · <bdi class="num" dir="ltr">{% now "d/m/Y" %}</bdi></span></div>{% endif %}
+    {% with p=it.paper s=it.paper.current_submission %}
+    <div class="vx-item {% if it.future %}is-future{% endif %} {% if it.kind == 'overdue' %}is-late{% endif %}" style="--c:{{ it.color }};--t:{{ type_colors|get_item:p.type }}">
+      <div class="vx-rail">
+        <div class="vx-date"><b class="num" dir="ltr">{{ it.when|date:"j/n/Y" }}</b><span>{{ it.when|date:"l" }} <bdi class="num" dir="ltr">{{ it.when|date:"H:i" }}</bdi></span></div>
+        <span class="vx-node"><i class="bi {{ it.icon }}"></i></span>
+      </div>
+      <article class="vx-card">
+        <div class="vx-top">
+          <span class="vx-kind"><i class="bi {{ it.icon }}"></i>{{ it.title }}</span>
+          <span class="vx-status">{% status_badge p %}</span>
+        </div>
+        <a class="vx-title" href="{{ it.url }}"><bdi dir="{{ p.title|text_dir }}">{{ p.title }}</bdi></a>
+        <div class="vx-meta">
+          <span class="vx-when"><i class="bi bi-flag-fill"></i><bdi class="num" dir="ltr">{{ it.when|date:"j/n/Y · H:i" }}</bdi></span>
+          {% if it.sub %}<span class="vx-ven"><i class="bi bi-journal-bookmark-fill"></i><bdi>{{ it.sub }}</bdi></span>{% endif %}
+          {% if s.manuscript_id %}<span class="vx-ms"><i class="bi bi-hash"></i><bdi class="num" dir="ltr">{{ s.manuscript_id }}</bdi></span>{% endif %}
+          {% with a=p.authors.all|first %}{% if a %}<span class="vx-who"><i class="bi bi-person-fill"></i>{{ a.name }}{% if p.authors.all|length > 1 %} <span class="num">+{{ p.authors.all|length|add:"-1" }}</span>{% endif %}</span>{% endif %}{% endwith %}
+          {% if it.future %}<span class="vx-in"><i class="bi bi-hourglass-split"></i>{% trans "Upcoming" %}</span>{% endif %}
+        </div>
+        <div class="vx-prog" title="{{ it.progress }}%"><i style="width:{{ it.progress }}%"></i></div>
+        <div class="vx-tags"><span class="vx-tag vx-type"><i class="bi {{ type_icons|get_item:p.type }}"></i>{{ p.get_type_display }}</span><span class="vx-tag">#<bdi>{{ p.group.name }}</bdi></span>{% if s %}<span class="vx-tag">#<bdi>{{ s.journal.get_kind_display }}</bdi></span>{% endif %}</div>
+      </article>
+    </div>
+    {% endwith %}
+  {% endfor %}
+  {% endfor %}
+</div>
+{% else %}<div class="card"><div class="card-body"><div class="empty"><div class="ic"><i class="bi bi-distribute-vertical"></i></div><h6>{% trans "No milestones in the last 18 months." %}</h6></div></div></div>{% endif %}
+{% endif %}
+{% else %}{% include "tracker/views/_empty.html" %}{% endif %}

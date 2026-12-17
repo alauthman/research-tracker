@@ -1,0 +1,62 @@
+{% extends "base.html" %}{% load i18n tracker_tags %}
+{% block title %}{% trans "Dashboard" %}{% endblock %}
+{% block content %}
+{% get_current_language_bidi as RTL %}
+<!-- Page header -->
+<div class="db-head">
+  <div class="min-w-0">
+    <nav class="db-crumb" aria-label="breadcrumb"><span>{{ INSTITUTION }}</span><i class="bi bi-chevron-{% if RTL %}left{% else %}right{% endif %}"></i><span>{% trans "Dashboard" %}</span></nav>
+    <h1 class="db-title">{{ greeting }}, {{ user.display_name }}</h1>
+    <p class="db-sub mb-0"><i class="bi bi-calendar3 me-1"></i><span class="num">{% now "d/m/Y" %}</span> · {% now "l" %}
+      {% if overdue %}<span class="db-flag danger"><i class="bi bi-exclamation-triangle-fill"></i> {% blocktrans count n=overdue|length %}{{ n }} deadline is overdue{% plural %}{{ n }} deadlines are overdue{% endblocktrans %}</span>
+      {% else %}<span class="db-flag ok"><i class="bi bi-check-circle-fill"></i> {% trans "Nothing overdue" %}</span>{% endif %}
+      {% if profile_missing %}<a class="db-flag warn" href="{% url 'profile' %}" title="{{ profile_missing|join:', ' }}"><i class="bi bi-person-exclamation"></i> {% trans "Complete profile" %}</a>{% endif %}</p>
+  </div>
+  <div class="db-actions">
+
+    <a class="btn btn-outline-secondary" href="{% url 'reports' %}"><i class="bi bi-file-earmark-bar-graph"></i><span class="d-none d-sm-inline ms-1">{% trans "Reports" %}</span></a>
+    <a class="btn btn-primary" href="{% url 'paper_create' %}"><i class="bi bi-plus-lg"></i><span class="ms-1">{% trans "New paper" %}</span></a>
+  </div>
+</div>
+
+
+
+<!-- KPIs -->
+<div class="row g-3 mb-3 db-kpis">
+  <div class="col-6 col-xl-3"><a class="db-kpi" href="{% url 'paper_list' %}?view=cards&status=active" style="--c:#0d6efd">
+    <div class="k-top"><span class="k-label">{% trans "Active works" %}</span><span class="k-ic"><i class="bi bi-folder2-open"></i></span></div>
+    <div class="k-val">{{ active }}</div>
+    <div class="k-foot"><span>{% blocktrans with n=total %}of {{ n }} in total{% endblocktrans %}</span><div class="progress" role="presentation"><div class="progress-bar" style="width:{% widthratio active total|default:1 100 %}%"></div></div></div></a></div>
+  <div class="col-6 col-xl-3"><a class="db-kpi" href="{% url 'paper_list' %}?view=table&status=in_review" style="--c:#6f42c1">
+    <div class="k-top"><span class="k-label">{% trans "Submitted / in review" %}</span><span class="k-ic"><i class="bi bi-hourglass-split"></i></span></div>
+    <div class="k-val">{{ under_review }}</div>
+    <div class="k-foot"><span>{{ in_review_strict }} {% trans "with reviewers" %}</span><div class="progress" role="presentation"><div class="progress-bar" style="width:{% widthratio under_review total|default:1 100 %}%"></div></div></div></a></div>
+  <div class="col-6 col-xl-3"><a class="db-kpi" href="{% url 'deadline_list' %}" style="--c:{% if overdue %}#dc3545{% else %}#fd7e14{% endif %}">
+    <div class="k-top"><span class="k-label">{% trans "Deadlines this week" %}</span><span class="k-ic"><i class="bi bi-alarm"></i></span></div>
+    <div class="k-val">{{ week_count }}</div>
+    <div class="k-foot"><span>{% if overdue %}<b class="text-danger">{{ overdue|length }} {% trans "Overdue" %}</b> · {% endif %}{{ upcoming|length }} {% trans "in the next 30 days" %}</span></div></a></div>
+  <div class="col-6 col-xl-3"><a class="db-kpi" href="{% url 'paper_list' %}?view=cards&status=accepted_pub" style="--c:#198754">
+    <div class="k-top"><span class="k-label">{% trans "Accepted this year" %}</span><span class="k-ic"><i class="bi bi-patch-check"></i></span></div>
+    <div class="k-val">{{ accepted_year }}</div>
+    <div class="k-foot"><span>{% blocktrans with n=published_year %}{{ n }} published{% endblocktrans %} · {{ success_rate }}% {% trans "acceptance" %}</span><div class="progress" role="presentation"><div class="progress-bar" style="width:{{ success_rate }}%"></div></div></div></a></div>
+</div>
+
+<ul class="nav db-tabs mb-3" role="tablist">
+  <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#t-overview" type="button" role="tab"><i class="bi bi-pie-chart-fill"></i>{% trans "Research overview" %}</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#t-work" type="button" role="tab"><i class="bi bi-alarm-fill"></i>{% trans "Deadlines & tasks" %}{% if week_count %}<span class="badge rounded-pill text-bg-danger ms-1">{{ week_count }}</span>{% endif %}</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#t-recent" type="button" role="tab"><i class="bi bi-clock-history"></i>{% trans "Recently updated" %}</button></li>
+  <li class="ms-auto d-flex align-items-center gap-3"><div class="vsw vsw-all" data-views-all role="group" aria-label="{% trans 'View' %}"><button type="button" data-view="chart" class="on"><i class="bi bi-pie-chart-fill"></i><span>{% trans "Charts" %}</span></button><button type="button" data-view="numbers"><i class="bi bi-table"></i><span>{% trans "Tables" %}</span></button></div></li>
+  <li class="db-tabs-sum d-none d-xxl-flex"><b class="num">{{ ov.total }}</b>{% trans "works" %}{% for t in ov.types %}<span>·</span><b class="num">{{ t.count }}</b>{{ t.label }}{% endfor %}</li>
+</ul>
+<div class="tab-content">
+  <div class="tab-pane fade show active" id="t-overview" role="tabpanel">{% include "tracker/_overview.html" %}</div>
+  <div class="tab-pane fade" id="t-work" role="tabpanel">{% include "tracker/_work.html" %}</div>
+  <div class="tab-pane fade" id="t-recent" role="tabpanel">{% include "tracker/_recent.html" %}</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.querySelectorAll(".db-row[data-href]").forEach(r => r.addEventListener("click", e => { if (!e.target.closest("a, button")) location.href = r.dataset.href; }));
+</script>
+{% endblock %}

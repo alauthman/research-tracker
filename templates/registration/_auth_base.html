@@ -1,0 +1,66 @@
+{% extends "base.html" %}{% load i18n %}
+{% block shell %}{% get_current_language as LANG %}
+<div class="container-fluid p-0 bs-auth">
+  <div class="row g-0 min-vh-100">
+    <!-- Brand panel -->
+    <aside class="col-lg-6 d-none d-lg-flex flex-column text-white bs-auth-hero">
+      <div class="d-flex align-items-center gap-2">
+        <span class="bs-logo"><i class="bi bi-journal-bookmark-fill"></i></span>
+        <span class="fw-semibold fs-5">{{ SITE_NAME }}</span>
+        <span class="badge rounded-pill text-bg-light text-primary ms-2">{{ INSTITUTION }}</span>
+      </div>
+
+      <div class="my-auto py-5">
+        <span class="badge rounded-pill bg-white bg-opacity-10 border border-white border-opacity-25 fw-normal px-3 py-2 mb-4"><i class="bi bi-mortarboard-fill me-1"></i> {{ INSTITUTION_UNIT }}</span>
+        <h1 class="display-5 fw-bold mb-3 text-white">{% trans "Every paper, every deadline, every co-author — in one place." %}</h1>
+        <p class="lead text-white-50 mb-4">{% trans "Track submissions from idea to publication, never miss a revision deadline, and collect co-author data without the email chase." %}</p>
+
+        <div class="card bs-pipe border-0 shadow-lg" aria-hidden="true">
+          <div class="card-body">
+            <div class="d-flex justify-content-between small text-body-secondary mb-2">
+              <span><i class="bi bi-file-earmark-text me-1"></i> MS-2026-0417</span>
+              <span class="bs-live"><span class="dot"></span> {% trans "Live" %}</span>
+            </div>
+            <div class="bs-steps">
+              <div class="st"><i class="bi bi-pencil"></i><span>{% trans "Draft" %}</span></div>
+              <div class="st"><i class="bi bi-send"></i><span>{% trans "Submitted" %}</span></div>
+              <div class="st"><i class="bi bi-eyeglasses"></i><span>{% trans "Under review" %}</span></div>
+              <div class="st"><i class="bi bi-patch-check"></i><span>{% trans "Accepted" %}</span></div>
+            </div>
+            <div class="progress mt-3" role="presentation"><div class="progress-bar bs-pipe-bar"></div></div>
+          </div>
+        </div>
+
+        <div class="row g-3 mt-3">
+          <div class="col-4"><div class="bs-feat"><i class="bi bi-bell-fill"></i><span>{% trans "Smart reminders" %}</span></div></div>
+          <div class="col-4"><div class="bs-feat"><i class="bi bi-people-fill"></i><span>{% trans "Team-ready" %}</span></div></div>
+          <div class="col-4"><div class="bs-feat"><i class="bi bi-translate"></i><span>العربية · English</span></div></div>
+        </div>
+      </div>
+
+      <div class="small text-white-50"><i class="bi bi-shield-lock me-1"></i> {% trans "Open-source · Self-hostable · Your data stays private" %}</div>
+    </aside>
+
+    <!-- Form panel -->
+    <main class="col-lg-6 d-flex flex-column bg-body">
+      <div class="d-flex align-items-center justify-content-between px-4 py-3">
+        <a href="/" class="d-flex d-lg-none align-items-center gap-2 text-decoration-none text-body fw-semibold"><span class="bs-logo sm"><i class="bi bi-journal-bookmark-fill"></i></span>{{ SITE_NAME }}</a>
+        <div class="ms-auto d-flex gap-2">
+          <form action="{% url 'set_language' %}" method="post" class="m-0">{% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <input type="hidden" name="language" value="{% if LANG == 'ar' %}en{% else %}ar{% endif %}">
+            <button class="btn btn-outline-secondary btn-sm" type="submit"><i class="bi bi-translate me-1"></i>{% if LANG == 'ar' %}English{% else %}العربية{% endif %}</button>
+          </form>
+          {% block nav_cta %}{% if ALLOW_SIGNUP %}<a href="{% url 'signup' %}" class="btn btn-outline-primary btn-sm">{% trans "Create account" %}</a>{% endif %}{% endblock %}
+        </div>
+      </div>
+      <div class="flex-grow-1 d-flex align-items-center justify-content-center px-3 py-4">
+        <div class="bs-auth-form w-100">
+          {% block auth %}{% endblock %}
+        </div>
+      </div>
+      <div class="text-center small text-body-secondary py-3">© {% now "Y" %} {{ INSTITUTION }} · {{ SITE_NAME }}</div>
+    </main>
+  </div>
+</div>
+{% endblock %}
